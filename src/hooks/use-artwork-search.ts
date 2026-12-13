@@ -11,7 +11,7 @@ import {
 /** Shorter words give thousands of weak matches and waste data. */
 export const MIN_QUERY_LENGTH = 2;
 /** D2: search runs after a 600 ms pause in typing, or at once on the Search button. */
-export const SEARCH_DEBOUNCE_MS = 600;
+export const SEARCH_DEBOUNCE_MS = 900;
 
 export type SearchStatus = "idle" | "loading" | "success" | "empty" | "error";
 
