@@ -17,9 +17,9 @@ type TabSpec = {
   hint: string;
 };
 
-// Saved is added here when it is built.
 const TABS: TabSpec[] = [
   { name: "index", title: "Search", header: "Search artworks", icon: "search-outline", iconActive: "search", hint: "Find artworks" },
+  { name: "saved", title: "Saved", header: "Saved works", icon: "bookmark-outline", iconActive: "bookmark", hint: "Your saved artworks, also without a network" },
   { name: "settings", title: "Settings", header: "Settings", icon: "settings-outline", iconActive: "settings", hint: "High contrast and data saver" },
 ];
 

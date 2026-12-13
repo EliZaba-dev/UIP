@@ -4,20 +4,25 @@ import { useMemo } from "react";
 
 import { AppErrorBoundary } from "@/components/app-error-boundary";
 import { DatabaseGate } from "@/components/database-gate";
+import { ToastHost } from "@/components/toast-host";
 import { SettingsProvider } from "@/hooks/use-settings";
 import { useTheme } from "@/hooks/use-theme";
+import { ToastProvider } from "@/hooks/use-toast";
 
 // Expo Router shows this instead of crashing when a screen throws (C4).
 export const ErrorBoundary = AppErrorBoundary;
 
 /**
- * Order matters: the database must be ready before settings are read from it.
+ * Order matters: the database must be ready before settings are read from it,
+ * and the toast system sits inside the theme so it can use its colours.
  */
 export default function RootLayout() {
   return (
     <DatabaseGate>
       <SettingsProvider>
-        <ThemedNavigation />
+        <ToastProvider>
+          <ThemedNavigation />
+        </ToastProvider>
       </SettingsProvider>
     </DatabaseGate>
   );
@@ -25,7 +30,7 @@ export default function RootLayout() {
 
 /**
  * D1 Navigation: a Stack on top of bottom Tabs.
- *   (tabs)  Search for now; Saved and Settings come later.
+ *   (tabs)  Search · Saved · Settings, always one tap away, in thumb reach.
  * The detail screen (artwork/[id]) and the comfort view (viewer/[id]) will be
  * pushed on this Stack when they are built.
  */
@@ -57,6 +62,7 @@ function ThemedNavigation() {
       <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       </Stack>
+      <ToastHost />
     </ThemeProvider>
   );
 }

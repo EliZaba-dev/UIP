@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 
 import { SEARCH_PAGE_SIZE } from "@/api/museum";
@@ -15,6 +15,7 @@ import { SuggestionChips } from "@/components/suggestion-chips";
 import { Spacing } from "@/constants/theme";
 import { useAnnounce } from "@/hooks/use-announce";
 import { MIN_QUERY_LENGTH, useArtworkSearch } from "@/hooks/use-artwork-search";
+import { useSaveActions, useSavedIds } from "@/hooks/use-saved-artworks";
 import { useSettings } from "@/hooks/use-settings";
 import { useTheme } from "@/hooks/use-theme";
 import { friendlyError } from "@/lib/error-messages";
@@ -28,11 +29,15 @@ export function SearchScreen() {
   const { colors } = useTheme();
   const { settings } = useSettings();
   const search = useArtworkSearch();
+  // D6: each card can be saved from the list (there is no detail screen yet).
+  const savedIds = useSavedIds();
+  const { save, remove } = useSaveActions();
   const { state } = search;
 
   // E2 Data saver: the ids of pictures the user chose to load with a tap.
   // Kept here (not in the card) so they stay loaded when a row scrolls out and back.
   const [revealed, setRevealed] = useState<ReadonlySet<number>>(new Set());
+  const listExtra = useMemo(() => ({ savedIds, revealed }), [savedIds, revealed]);
   const reveal = (id: number) =>
     setRevealed((current) => new Set(current).add(id));
 
@@ -168,15 +173,37 @@ export function SearchScreen() {
 
   return (
     <Screen>
-      <OfflineBanner message="Searching needs a connection." />
+      <OfflineBanner message="Searching needs a connection. Saved works still open." />
       <FlatList
         data={state.status === "success" ? state.items : []}
         keyExtractor={(item) => String(item.id)}
+        // The rows change when a work is saved or a picture is revealed, not only when the data does.
+        extraData={listExtra}
         renderItem={({ item }) => (
           <ArtworkCard
             artwork={item}
             showPicture={!settings.dataSaver || revealed.has(item.id)}
             onShowPicture={() => reveal(item.id)}
+            footer={
+              savedIds.has(item.id) ? (
+                // Saved: the state in words, and an outlined way back (contrast: not the main action).
+                <AppButton
+                  label="Saved · Remove"
+                  icon="bookmark"
+                  accessibilityLabel={`${item.title} is saved. Remove it from saved`}
+                  onPress={() => remove(item.id)}
+                />
+              ) : (
+                // Not saved: the one filled button on the card, a word and not only a heart (D6).
+                <AppButton
+                  label="Save"
+                  icon="bookmark-outline"
+                  variant="primary"
+                  accessibilityLabel={`Save ${item.title}`}
+                  onPress={() => save(item)}
+                />
+              )
+            }
           />
         )}
         ListHeaderComponent={header}

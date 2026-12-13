@@ -2,6 +2,8 @@ import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { useEffect, useState } from 'react';
 
 import { databaseOpened, db } from '@/db/client';
+import { removeOrphanPictures } from '@/db/picture-store';
+import { listSavedIds } from '@/db/saved-repo';
 import migrations from '../../drizzle/migrations';
 
 /** Step 1: the database is open. Instant on phones; in a browser the SQLite worker has to load first. */
@@ -27,5 +29,11 @@ export function useDatabaseOpened(): { opened: boolean; failed: boolean } {
  */
 export function useDatabaseReady(): { ready: boolean; failed: boolean } {
   const { success, error } = useMigrations(db, migrations);
+
+  useEffect(() => {
+    // Tidy up picture files left behind if the app was closed during an Undo window.
+    if (success) removeOrphanPictures(listSavedIds());
+  }, [success]);
+
   return { ready: success, failed: error !== undefined };
 }

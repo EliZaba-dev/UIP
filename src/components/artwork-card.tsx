@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Artwork } from '@/api/museum';
@@ -16,12 +17,16 @@ type Props = {
    * without it the card is plain content, not a button that does nothing.
    */
   onOpen?: () => void;
+  /** Local file for saved works (no network needed); otherwise the museum URL is used. */
+  localImageUri?: string | null;
   /**
    * E2 Data saver: when false, the picture slot becomes a "Show picture" button
    * and nothing is downloaded until the user taps it.
    */
   showPicture?: boolean;
   onShowPicture?: () => void;
+  /** An action under the text, e.g. Save or Remove (proximity: inside the card it acts on). */
+  footer?: ReactNode;
 };
 
 const THUMB = 104;
@@ -34,19 +39,19 @@ const THUMB = 104;
  * At the largest font sizes the picture moves above the text (D10): a 104 dp
  * picture next to 2x text would leave a column only a few words wide.
  */
-export function ArtworkCard({ artwork, onOpen, showPicture = true, onShowPicture }: Props) {
+export function ArtworkCard({ artwork, onOpen, localImageUri, showPicture = true, onShowPicture, footer }: Props) {
   const { colors, borderWidth } = useTheme();
   const large = useLargeText();
 
-  // A work without a picture has nothing to download: show its "No picture" box.
-  const pictureVisible = showPicture || !artwork.image;
+  // A local file costs no data, and a work without a picture has nothing to download.
+  const pictureVisible = showPicture || !!localImageUri || !artwork.image;
   const imageBox = large
     ? { width: '100%' as const, aspectRatio: Math.max(artwork.image?.aspectRatio ?? 1, 0.75), borderRadius: Radius.s }
     : styles.thumb;
 
   const picture = (
     <ArtworkImage
-      uri={artwork.image?.url ?? null}
+      uri={localImageUri ?? artwork.image?.url ?? null}
       label={pictureLabel(artwork)}
       compact
       // The card text below speaks for the picture when the card is a button.
@@ -115,6 +120,7 @@ export function ArtworkCard({ artwork, onOpen, showPicture = true, onShowPicture
           </View>
         )}
       </View>
+      {footer}
     </View>
   );
 }

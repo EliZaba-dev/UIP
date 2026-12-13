@@ -2,14 +2,30 @@
  * db/schema.ts — what the app keeps on the phone (D12). Drizzle turns this into
  * SQL migrations (`npx drizzle-kit generate` → ./drizzle).
  *
- * Two independent tables, no relations between them:
+ * Three independent tables, no relations between them:
+ *   saved_artworks  C3   the user's collection, a copy so it opens offline
  *   settings        C5   one row: high contrast, data saver
  *   last_search     E3   one row: the last query and its results ("Continue")
- * The saved_artworks table (C3) comes with the Saved tab.
  */
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 import type { Artwork } from '@/api/museum';
+
+export const savedArtworks = sqliteTable('saved_artworks', {
+  /** The museum's own artwork id: saving the same work twice is impossible. */
+  id: integer('id').primaryKey(),
+  title: text('title').notNull(),
+  creator: text('creator'),
+  culture: text('culture'),
+  date: text('date'),
+  imageUrl: text('image_url'),
+  imageWidth: integer('image_width'),
+  imageHeight: integer('image_height'),
+  imageBytes: integer('image_bytes'),
+  /** file:// copy of the picture; null until it has been stored (or if storing failed). */
+  localImageUri: text('local_image_uri'),
+  savedAt: integer('saved_at', { mode: 'timestamp_ms' }).notNull(),
+});
 
 export const settings = sqliteTable('settings', {
   /** Always 1: the app has exactly one settings row. */
@@ -29,5 +45,6 @@ export const lastSearch = sqliteTable('last_search', {
   savedAt: integer('saved_at', { mode: 'timestamp_ms' }).notNull(),
 });
 
+export type SavedArtworkRow = typeof savedArtworks.$inferSelect;
 export type SettingsRow = typeof settings.$inferSelect;
 export type LastSearchRow = typeof lastSearch.$inferSelect;

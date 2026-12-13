@@ -33,6 +33,10 @@ export type Palette = {
   /** Snackbar (success / undo messages). */
   /** Error headline. */
   danger: string;
+  /** Undo bar: a dark bar on light themes and a light bar on dark ones, so it stands out. */
+  toastBackground: string;
+  toastText: string;
+  toastAction: string;
 };
 
 const light: Palette = {
@@ -47,6 +51,9 @@ const light: Palette = {
   bannerBackground: "#FFE08A",
   bannerText: "#16161B",
   danger: "#A4161A",
+  toastBackground: "#24242B",
+  toastText: "#FFFFFF",
+  toastAction: "#A9D0FF",
 };
 
 const lightHighContrast: Palette = {
@@ -61,6 +68,9 @@ const lightHighContrast: Palette = {
   bannerBackground: "#FFE14D",
   bannerText: "#000000",
   danger: "#7A0000",
+  toastBackground: "#000000",
+  toastText: "#FFFFFF",
+  toastAction: "#FFE14D",
 };
 
 const dark: Palette = {
@@ -75,6 +85,9 @@ const dark: Palette = {
   bannerBackground: "#FFE08A",
   bannerText: "#16161B",
   danger: "#FFB4AB",
+  toastBackground: "#F3F3F6",
+  toastText: "#16161B",
+  toastAction: "#0A4F96",
 };
 
 const darkHighContrast: Palette = {
@@ -89,6 +102,9 @@ const darkHighContrast: Palette = {
   bannerBackground: "#FFE14D",
   bannerText: "#000000",
   danger: "#FF9C9C",
+  toastBackground: "#FFFFFF",
+  toastText: "#000000",
+  toastAction: "#002E6B",
 };
 
 export const Palettes = {
