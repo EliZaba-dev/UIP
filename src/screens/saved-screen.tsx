@@ -9,8 +9,9 @@ import { OfflineBanner } from '@/components/offline-banner';
 import { Screen } from '@/components/screen';
 import { StateView } from '@/components/state-view';
 import { Spacing } from '@/constants/theme';
-import { retryMissingPictures, useSaveActions, useSavedList } from '@/hooks/use-saved-artworks';
+import { completeSavedCopies, useSaveActions, useSavedList } from '@/hooks/use-saved-artworks';
 import { useSettings } from '@/hooks/use-settings';
+import { openArtwork } from '@/lib/navigation';
 
 /**
  * Saved tab (C3). Everything here comes from SQLite and files on the phone,
@@ -22,11 +23,11 @@ export function SavedScreen() {
   const { settings } = useSettings();
   const [revealed, setRevealed] = useState<ReadonlySet<number>>(new Set());
 
-  // Each time the tab is opened, try to fetch pictures that could not be
-  // stored when the work was saved offline (does nothing when offline).
+  // Each time the tab is opened, try to complete works that were saved offline
+  // (their picture and their facts). Does nothing when offline.
   useFocusEffect(
     useCallback(() => {
-      void retryMissingPictures();
+      void completeSavedCopies();
     }, []),
   );
 
@@ -77,6 +78,7 @@ export function SavedScreen() {
           <ArtworkCard
             artwork={artwork}
             localImageUri={localImageUri}
+            onOpen={() => openArtwork(artwork.id)}
             showPicture={!settings.dataSaver || revealed.has(artwork.id)}
             onShowPicture={() => setRevealed((current) => new Set(current).add(artwork.id))}
             footer={

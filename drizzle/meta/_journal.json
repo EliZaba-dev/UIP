@@ -15,6 +15,13 @@
       "when": 1797155464398,
       "tag": "0001_mute_prodigy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797159904561,
+      "tag": "0002_brown_ultimates",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,7 @@ import { useSettings } from "@/hooks/use-settings";
 import { useTheme } from "@/hooks/use-theme";
 import { friendlyError } from "@/lib/error-messages";
 import { formatSavedAt } from "@/lib/format-time";
+import { openArtwork } from "@/lib/navigation";
 
 /**
  * Search tab (C1). The VIEW in MVVM: it renders what useArtworkSearch() says
@@ -29,7 +30,7 @@ export function SearchScreen() {
   const { colors } = useTheme();
   const { settings } = useSettings();
   const search = useArtworkSearch();
-  // D6: each card can be saved from the list (there is no detail screen yet).
+  // D6: each card can be saved straight from the list, as well as on the detail screen.
   const savedIds = useSavedIds();
   const { save, remove } = useSaveActions();
   const { state } = search;
@@ -182,6 +183,7 @@ export function SearchScreen() {
         renderItem={({ item }) => (
           <ArtworkCard
             artwork={item}
+            onOpen={() => openArtwork(item.id)}
             showPicture={!settings.dataSaver || revealed.has(item.id)}
             onShowPicture={() => reveal(item.id)}
             footer={

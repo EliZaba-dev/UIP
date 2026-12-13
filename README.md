@@ -1,56 +1,65 @@
-# Welcome to your Expo app 👋
+# Pocket Gallery
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A mobile app for exploring the open collection of the Cleveland Museum of Art:
+search artworks, look at the pictures big, read about the works and save your
+favourites so they open without a network.
 
-## Get started
+Built with React Native and **Expo SDK 58** (Expo Router, expo-sqlite + Drizzle).
+UI Programming course assignment, Savonia, autumn 2026.
 
-1. Install dependencies
+## How to run
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+You need a current LTS version of Node.js (developed with Node 22) and the
+**Expo Go** app for **SDK 58** on an Android or iOS phone (Google Play /
+App Store, or https://expo.dev/go).
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Scan the QR code with Expo Go (Android) or the camera (iOS). The phone and the
+computer must be on the same network.
 
-### Other setup steps
+If the phone cannot reach the computer (for example when developing inside WSL,
+or on a network that isolates devices), use a tunnel instead:
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npx expo start --tunnel
+```
 
-## Learn more
+If Expo Go reports a missing native module, update Expo Go to the SDK 58 version
+and clear its cache, then run `npx expo start -c`.
 
-To learn more about developing your project with Expo, look at the following resources:
+## What the app does
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+| Tab / screen | What it does |
+|---|---|
+| Search | Type a word: results with picture, title and artist; "Load 20 more"; Save on each card; the last search comes back after a restart (Continue). |
+| Detail | Big picture, title, artist, date, all facts the museum has (missing facts are hidden), description and source. Save / Remove. |
+| Full screen | Tap the picture on the detail screen: the comfort view, black background, "Zoom in 2×" and "Close" buttons. |
+| Saved | Saved works, stored on the phone with their picture: they open in airplane mode. Remove with Undo. |
+| Settings | High contrast and Data saver, stored on the phone. |
 
-## Join the community
+Data: [Cleveland Museum of Art Open Access API](https://openaccess-api.clevelandart.org/), CC0.
+No account and no API key are needed.
 
-Join our community of developers creating universal apps.
+## Project structure (MVVM)
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+| Folder | Layer | Contents |
+|---|---|---|
+| `src/app` | View (routes) | Expo Router files; each one only re-exports a screen |
+| `src/screens`, `src/components` | View | What is drawn. No `fetch` and no SQL here |
+| `src/hooks` | ViewModel | State and actions for the screens |
+| `src/api` | Model | The only code that talks to the museum |
+| `src/db` | Model | SQLite tables (Drizzle) and picture files on the phone |
+| `src/constants/theme.ts` | Style | Colours, text sizes, spacing, touch targets |
+| `drizzle/` | Model | SQL migrations, applied at start-up |
+
+## Useful commands
+
+```bash
+npx tsc --noEmit          # typecheck
+npx expo lint             # lint
+npx drizzle-kit generate  # new migration after changing src/db/schema.ts
+```

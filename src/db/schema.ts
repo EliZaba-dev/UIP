@@ -24,6 +24,20 @@ export const savedArtworks = sqliteTable('saved_artworks', {
   imageBytes: integer('image_bytes'),
   /** file:// copy of the picture; null until it has been stored (or if storing failed). */
   localImageUri: text('local_image_uri'),
+  /**
+   * A work saved from a result card has only the card's facts. The rest is
+   * fetched in the background; this says whether the copy is complete yet.
+   */
+  detailsSaved: integer('details_saved', { mode: 'boolean' }).notNull().default(false),
+  type: text('type'),
+  technique: text('technique'),
+  department: text('department'),
+  measurements: text('measurements'),
+  location: text('location'),
+  creditLine: text('credit_line'),
+  description: text('description'),
+  webUrl: text('web_url'),
+  accessionNumber: text('accession_number'),
   savedAt: integer('saved_at', { mode: 'timestamp_ms' }).notNull(),
 });
 

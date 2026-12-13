@@ -7,17 +7,19 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
-  /** The picture's URL on the museum server. */
+  /** Remote picture URL, or a local file:// URI for a saved work (works offline). */
   uri: string | null;
   /** What TalkBack says. Required: every picture in the app has a label (C7). */
   label: string;
   style?: StyleProp<ViewStyle>;
-  /** 'contain' shows the whole artwork: art is never cropped to fit a box. */
+  /** 'contain' shows the whole artwork — we never crop art to fit a box. */
   contentFit?: 'contain' | 'cover';
   /** Text size of the fallback messages; thumbnails use the smaller one. */
   compact?: boolean;
   /** Set when the picture is inside a button that already speaks for it. */
   hideFromScreenReader?: boolean;
+  /** On the black comfort view: white spinner and messages instead of theme colours. */
+  onBlack?: boolean;
 };
 
 /**
@@ -31,10 +33,11 @@ export function ArtworkImage({
   contentFit = 'contain',
   compact = false,
   hideFromScreenReader = false,
+  onBlack = false,
 }: Props) {
   const { colors } = useTheme();
-  const ink = colors.textSecondary;
-  const ground = colors.placeholder;
+  const ink = onBlack ? '#FFFFFF' : colors.textSecondary;
+  const ground = onBlack ? '#000000' : colors.placeholder;
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
   const [prevUri, setPrevUri] = useState(uri);
   if (uri !== prevUri) {
@@ -68,8 +71,8 @@ export function ArtworkImage({
           // the <img> that expo-image draws on the web from being announced a second time.
           alt=""
           transition={150}
-          // 'disk' keeps pictures between launches: scrolling back or reopening
-          // a result does not download the same JPEG twice.
+          // 'disk' (the default) keeps pictures between launches: scrolling back
+          // or reopening a result does not download the same JPEG twice.
           cachePolicy="disk"
           recyclingKey={uri}
           onLoad={() => setStatus('loaded')}

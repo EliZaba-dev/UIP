@@ -1,15 +1,17 @@
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { useMemo } from 'react';
 
-import type { Artwork } from '@/api/museum';
+import { getArtwork, isArtworkDetail, type Artwork, type ArtworkDetail } from '@/api/museum';
 import { deletePicture, storePicture } from '@/db/picture-store';
 import {
   deleteSaved,
   getSaved,
   insertSaved,
+  listMissingDetails,
   listMissingPictures,
   restoreSaved,
   rowToArtwork,
+  saveDetails,
   savedIdsQuery,
   savedListQuery,
   setLocalImage,
@@ -54,14 +56,34 @@ async function keepPictureOffline(id: number, url: string) {
   }
 }
 
-/** Saved works whose picture could not be stored (saved offline) get it now. */
-export async function retryMissingPictures() {
+// Same idea for the facts of works saved from a result card.
+const detailsInFlight = new Set<number>();
+
+/** Fetches every fact of a work saved from a result card, so its detail opens offline later. */
+async function keepDetailsOffline(id: number) {
+  if (detailsInFlight.has(id)) return;
+  detailsInFlight.add(id);
+  try {
+    const detail = await getArtwork(id);
+    saveDetails(detail); // does nothing if the work was removed meanwhile
+  } catch {
+    // No network: completed later by completeSavedCopies().
+  } finally {
+    detailsInFlight.delete(id);
+  }
+}
+
+/** Completes the copies of works saved offline: their picture file and their facts. */
+export async function completeSavedCopies() {
   let rows;
+  let missingDetails;
   try {
     rows = listMissingPictures();
+    missingDetails = listMissingDetails();
   } catch {
     return;
   }
+  for (const id of missingDetails) await keepDetailsOffline(id);
   for (const row of rows) {
     if (row.imageUrl) await keepPictureOffline(row.id, row.imageUrl);
   }
@@ -75,7 +97,7 @@ export async function retryMissingPictures() {
 export function useSaveActions() {
   const { show } = useToast();
 
-  const save = (artwork: Artwork) => {
+  const save = (artwork: Artwork | ArtworkDetail) => {
     try {
       // Break-it test: a second fast tap arrives before the button has turned
       // into "Remove". No second toast and, above all, no second download.
@@ -83,6 +105,7 @@ export function useSaveActions() {
       insertSaved(artwork);
       show({ message: `Saved “${artwork.title}”. It opens without a network too.` });
       if (artwork.image) void keepPictureOffline(artwork.id, artwork.image.url);
+      if (!isArtworkDetail(artwork)) void keepDetailsOffline(artwork.id);
     } catch {
       show({ tone: 'error', message: 'This work could not be saved. Please try again.' });
     }

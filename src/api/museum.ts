@@ -1,9 +1,10 @@
-import { clean } from "@/lib/text";
+import { clean, htmlToText } from "@/lib/text";
+import { ApiError } from "./errors";
 import { getJson } from "./http";
 
 /**
  * api/museum.ts: the only file that knows the Cleveland Museum of Art API.
- * Screens never see the raw JSON, only the `Artwork` shape below (C6, MVVM model layer).
+ * Screens never see the raw JSON, only the `Artwork` shapes below (C6, MVVM model layer).
  */
 const BASE = "https://openaccess-api.clevelandart.org/api/artworks/";
 
@@ -23,6 +24,18 @@ export const SEARCH_PAGE_SIZE = 20;
 
 // Ask only for the fields we show. The full record is ~3x larger (C8, Mikko's data plan).
 const LIST_FIELDS = "id,title,creators,culture,creation_date,images";
+const DETAIL_FIELDS = [
+  LIST_FIELDS,
+  "type",
+  "technique",
+  "department",
+  "measurements",
+  "current_location",
+  "creditline",
+  "description",
+  "url",
+  "accession_number",
+].join(",");
 
 // ---------- raw API shapes (only the fields we read; everything may be missing) ----------
 
@@ -40,6 +53,15 @@ type ApiArtwork = {
   culture?: (string | null)[] | null;
   creation_date?: string | null;
   images?: { web?: ApiImage | null } | null;
+  type?: string | null;
+  technique?: string | null;
+  department?: string | null;
+  measurements?: string | null;
+  current_location?: string | null;
+  creditline?: string | null;
+  description?: string | null;
+  url?: string | null;
+  accession_number?: string | null;
 };
 
 export type ArtworkImage = {
@@ -52,6 +74,7 @@ export type ArtworkImage = {
   bytes: number | null;
 };
 
+/** What a search result has: enough for a card. */
 export type Artwork = {
   id: number;
   title: string;
@@ -61,7 +84,27 @@ export type Artwork = {
   image: ArtworkImage | null;
 };
 
+/** Every fact the detail screen shows. */
+export type ArtworkDetail = Artwork & {
+  type: string | null;
+  technique: string | null;
+  department: string | null;
+  measurements: string | null;
+  location: string | null;
+  creditLine: string | null;
+  description: string | null;
+  webUrl: string | null;
+  accessionNumber: string | null;
+};
+
 export type SearchPage = { total: number; items: Artwork[] };
+
+/** A search result has only the list fields; a detail has all facts. */
+export function isArtworkDetail(
+  artwork: Artwork | ArtworkDetail,
+): artwork is ArtworkDetail {
+  return "technique" in artwork;
+}
 
 // ---------- mapping (exported for unit tests) ----------
 
@@ -94,6 +137,32 @@ export function toArtwork(a: ApiArtwork): Artwork {
     date: clean(a.creation_date),
     image: toImage(a.images?.web),
   };
+}
+
+export function toArtworkDetail(a: ApiArtwork): ArtworkDetail {
+  return {
+    ...toArtwork(a),
+    type: clean(a.type),
+    technique: clean(a.technique),
+    department: clean(a.department),
+    measurements: clean(a.measurements),
+    location: clean(a.current_location),
+    creditLine: clean(a.creditline),
+    description: htmlToText(a.description),
+    webUrl: clean(a.url),
+    accessionNumber: clean(a.accession_number),
+  };
+}
+
+// ---------- in-memory cache of artworks seen in this session ----------
+
+// Search results already contain title, artist and picture, so the detail
+// screen can show them at once while the full record loads. Full records are
+// kept too: opening the same work again in this session costs no request.
+const seen = new Map<number, Artwork | ArtworkDetail>();
+
+export function peekArtwork(id: number): Artwork | ArtworkDetail | undefined {
+  return seen.get(id);
 }
 
 // ---------- requests ----------
@@ -131,5 +200,28 @@ export async function searchArtworks(
   const items = (json.data ?? [])
     .filter((a) => typeof a?.id === "number")
     .map(toArtwork);
+  // Never replace a full record with the shorter search-result version.
+  items.forEach((item) => {
+    const known = seen.get(item.id);
+    if (!known || !isArtworkDetail(known)) seen.set(item.id, item);
+  });
   return { total: json.info?.total ?? items.length, items };
+}
+
+/** One artwork with every fact the app shows on the detail screen. */
+export async function getArtwork(
+  id: number,
+  signal?: AbortSignal,
+): Promise<ArtworkDetail> {
+  const json = await getJson<{ data?: ApiArtwork }>(
+    `${BASE}${id}?fields=${DETAIL_FIELDS}`,
+    signal,
+  );
+  if (!json.data || typeof json.data.id !== "number") {
+    // getJson already handled HTTP errors; a 200 without data is a broken answer.
+    throw new ApiError("bad-data");
+  }
+  const detail = toArtworkDetail(json.data);
+  seen.set(detail.id, detail);
+  return detail;
 }

@@ -4,7 +4,7 @@
  */
 import { desc, eq, isNull } from 'drizzle-orm';
 
-import type { Artwork } from '@/api/museum';
+import { isArtworkDetail, type Artwork, type ArtworkDetail } from '@/api/museum';
 import { db } from './client';
 import { savedArtworks, type SavedArtworkRow } from './schema';
 
@@ -31,10 +31,39 @@ export function listMissingPictures(): SavedArtworkRow[] {
   return db.select().from(savedArtworks).where(isNull(savedArtworks.localImageUri)).all();
 }
 
+/** Saved works that still have only the card's facts (saved from a result card while offline). */
+export function listMissingDetails(): number[] {
+  return db
+    .select({ id: savedArtworks.id })
+    .from(savedArtworks)
+    .where(eq(savedArtworks.detailsSaved, false))
+    .all()
+    .map((r) => r.id);
+}
+
 // ---------- writes ----------
 
-/** A copy of what the card shows, so the Saved tab opens without a network. */
-export function insertSaved(artwork: Artwork, savedAt = new Date()): void {
+function detailColumns(d: ArtworkDetail) {
+  return {
+    detailsSaved: true,
+    type: d.type,
+    technique: d.technique,
+    department: d.department,
+    measurements: d.measurements,
+    location: d.location,
+    creditLine: d.creditLine,
+    description: d.description,
+    webUrl: d.webUrl,
+    accessionNumber: d.accessionNumber,
+  };
+}
+
+/**
+ * A copy of the work, so it opens without a network. From the detail screen
+ * it is complete at once; from a result card only the card's facts are known,
+ * and saveDetails() completes it later.
+ */
+export function insertSaved(artwork: Artwork | ArtworkDetail, savedAt = new Date()): void {
   db.insert(savedArtworks)
     .values({
       id: artwork.id,
@@ -47,11 +76,17 @@ export function insertSaved(artwork: Artwork, savedAt = new Date()): void {
       imageHeight: artwork.image?.height ?? null,
       imageBytes: artwork.image?.bytes ?? null,
       localImageUri: null,
+      ...(isArtworkDetail(artwork) ? detailColumns(artwork) : { detailsSaved: false }),
       savedAt,
     })
     // A double tap on Save must not crash on the primary key (break-it test).
     .onConflictDoNothing()
     .run();
+}
+
+/** Completes a saved copy with every fact. Does nothing if the work is not saved. */
+export function saveDetails(detail: ArtworkDetail): void {
+  db.update(savedArtworks).set(detailColumns(detail)).where(eq(savedArtworks.id, detail.id)).run();
 }
 
 export function setLocalImage(id: number, uri: string | null): void {
@@ -72,7 +107,25 @@ export function restoreSaved(row: SavedArtworkRow): void {
 
 // ---------- row → app shape ----------
 
-export function rowToArtwork(row: SavedArtworkRow): Artwork {
+/** A complete copy becomes an ArtworkDetail; an incomplete one only an Artwork (the card's facts). */
+export function rowToArtwork(row: SavedArtworkRow): Artwork | ArtworkDetail {
+  const card = rowToCard(row);
+  if (!row.detailsSaved) return card;
+  return {
+    ...card,
+    type: row.type,
+    technique: row.technique,
+    department: row.department,
+    measurements: row.measurements,
+    location: row.location,
+    creditLine: row.creditLine,
+    description: row.description,
+    webUrl: row.webUrl,
+    accessionNumber: row.accessionNumber,
+  };
+}
+
+function rowToCard(row: SavedArtworkRow): Artwork {
   const width = row.imageWidth ?? 0;
   const height = row.imageHeight ?? 0;
   return {
